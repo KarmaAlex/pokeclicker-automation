@@ -22,10 +22,13 @@ class Automation
     static Underground = AutomationUnderground;
     static Utils = AutomationUtils;
 
+    static FastGrind = FastGrind;
+
     static InitSteps = class AutomationInitSteps
     {
         static BuildMenu = 0;
-        static Finalize = 1;
+        static Setup = 1;
+        static Finalize = 2;
     };
 
     /**************************/
@@ -43,52 +46,44 @@ class Automation
         this.Menu.DisableFeaturesByDefault = disableFeaturesByDefault;
         this.Menu.DisableSettingsByDefault = disableSettingsByDefault;
 
-        var timer = setInterval(function()
+        // Log automation start
+        console.log(`[${GameConstants.formatDate(new Date())}] %cStarting automation..`, "color:#8e44ad;font-weight:900;");
+
+        for (let initKey in this.InitSteps)
         {
-            // Check if the game window has loaded
-            if (!document.getElementById("game").classList.contains("loading"))
-            {
-                clearInterval(timer);
+            let initStep = this.InitSteps[initKey];
 
-                // Log automation start
-                console.log(`[${GameConstants.formatDate(new Date())}] %cStarting automation..`, "color:#8e44ad;font-weight:900;");
+            this.Utils.initialize(initStep);
+            this.Menu.initialize(initStep);
 
-                for (let initKey in this.InitSteps)
-                {
-                    let initStep = this.InitSteps[initKey];
+            // Then add the main menu
+            this.Menu.addMainAutomationPanel(initStep);
 
-                    this.Utils.initialize(initStep);
-                    this.Menu.initialize(initStep);
+            // 'Automation' panel
+            this.Click.initialize(initStep);
+            this.Focus.initialize(initStep);
+            this.Hatchery.initialize(initStep);
+            this.Underground.initialize(initStep);
+            this.Farm.initialize(initStep);
+            this.Shop.initialize(initStep);
+            this.Items.initialize(initStep);
+            this.Notifications.initialize(initStep);
+            this.FastGrind.initialize(initStep);
 
-                    // Then add the main menu
-                    this.Menu.addMainAutomationPanel(initStep);
+            // 'Trivia' panel
+            this.Trivia.initialize(initStep);
 
-                    // 'Automation' panel
-                    this.Click.initialize(initStep);
-                    this.Focus.initialize(initStep);
-                    this.Hatchery.initialize(initStep);
-                    this.Underground.initialize(initStep);
-                    this.Farm.initialize(initStep);
-                    this.Shop.initialize(initStep);
-                    this.Items.initialize(initStep);
-                    this.Notifications.initialize(initStep);
+            // 'Gym', 'Dungeon', 'Battle Frontier' and 'Safari' instances panels
+            this.Gym.initialize(initStep);
+            this.Dungeon.initialize(initStep);
+            this.BattleFrontier.initialize(initStep);
+            this.Safari.initialize(initStep);
 
-                    // 'Trivia' panel
-                    this.Trivia.initialize(initStep);
+            // Floating panel
+            this.BattleCafe.initialize(initStep);
+        }
 
-                    // 'Gym', 'Dungeon', 'Battle Frontier' and 'Safari' instances panels
-                    this.Gym.initialize(initStep);
-                    this.Dungeon.initialize(initStep);
-                    this.BattleFrontier.initialize(initStep);
-                    this.Safari.initialize(initStep);
-
-                    // Floating panel
-                    this.BattleCafe.initialize(initStep);
-                }
-
-                // Log automation startup completion
-                console.log(`[${GameConstants.formatDate(new Date())}] %cAutomation started`, "color:#2ecc71;font-weight:900;");
-            }
-        }.bind(this), 200); // Try to instanciate every 0.2s
+        // Log automation startup completion
+        console.log(`[${GameConstants.formatDate(new Date())}] %cAutomation started`, "color:#2ecc71;font-weight:900;");
     }
 }

@@ -36,6 +36,7 @@ class AutomationComponentLoader
         this.__addScript("src/lib/Utils/OakItem.js");
         this.__addScript("src/lib/Utils/Pokeball.js");
         this.__addScript("src/lib/Utils/Route.js");
+        this.__addScript("src/lib/Cheaty/FastGrind.js");
 
         this.__loadingOrder += 1;
         this.__addScript("src/lib/Instances/BattleCafe.js");
@@ -79,28 +80,30 @@ class AutomationComponentLoader
      */
     static __loadScript(fileRelativePath)
     {
-        let scriptName = this.__extractNameFromFile(fileRelativePath);
-        this.__loadingProgressTable[scriptName] = false;
+        return new Promise((resolve, reject)=>{
+            let scriptName = this.__extractNameFromFile(fileRelativePath);
+            this.__loadingProgressTable[scriptName] = false;
 
-        // Github only serves plain-text so we can't load it as a script object directly
-        let request = new XMLHttpRequest();
-        request.onreadystatechange = function()
-            {
-                if ((request.readyState == 4) && (request.status == 200))
-                {
-                    // Store the content into a script div
-                    var script = document.createElement('script');
-                    script.innerHTML = request.responseText;
-                    script.id = "pokeclicker-automation-" + scriptName;
-                    document.head.appendChild(script);
+            let request = new XMLHttpRequest();
+            request.onreadystatechange = ()=>{
+                if(request.readyState === 4){
+                    if(request.status === 200){
+                        // Store the content into a script div
+                        var script = document.createElement('script');
+                        script.innerHTML = request.responseText;
+                        script.id = "pokeclicker-automation-" + scriptName;
+                        document.head.appendChild(script);
 
-                    this.__loadingProgressTable[scriptName] = true;
+                        resolve(scriptName);
+                    }
+                    else reject("Failed to load script at " + fileRelativePath + ", status: " + request.status)
                 }
-            }.bind(this);
+            };
 
-        // Download the content
-        request.open("GET", this.__baseUrl + fileRelativePath, true);
-        request.send();
+            // Download the content
+            request.open("GET", this.__baseUrl + fileRelativePath, true);
+            request.send();
+        });
     }
 
     /**
@@ -129,37 +132,24 @@ class AutomationComponentLoader
     static __setupAutomationRunner(disableFeaturesByDefault, disableSettingsByDefault)
     {
         let currentLoadingOrder = -1;
+        // Load scripts after the hideSplashScreen function, ensuring the game has loadaed
+        const oldPreload = Preload.hideSplashScreen
 
-        let watcher = setInterval(function()
-            {
-                let isLoadingCompleted = Object.keys(this.__loadingProgressTable).every(key => this.__loadingProgressTable[key]);
-                let isGameStarted = (App && App.game && App.game.worker && (App.game.worker instanceof Worker));
-
-                if (!isLoadingCompleted || !isGameStarted)
-                {
-                    return;
-                }
-
-                // Load the next batch (dependency requirement)
-                if (currentLoadingOrder != this.__loadingOrder)
-                {
-                    currentLoadingOrder += 1;
-
-                    for (const scriptData of this.__loadingList)
-                    {
-                        if (scriptData.order === currentLoadingOrder)
-                        {
-                            this.__loadScript(scriptData.filePath);
-                        }
-                    }
-
-                    return;
-                }
-
-                clearInterval(watcher);
-
-                // Start the automation
+        Preload.hideSplashScreen = (...args)=>{
+            var result = oldPreload.apply(args);
+            var chain = Promise.resolve();
+            // Sort scripts by load order
+            const scripts = Array.from(this.__loadingList).sort((a,b)=> a.order - b.order);
+            console.log(scripts)
+            for(const scriptData of scripts){
+                chain = chain.then(()=>this.__loadScript(scriptData.filePath))
+            }
+            chain.then(()=>{
                 Automation.start(disableFeaturesByDefault, disableSettingsByDefault);
-            }.bind(this), 200); // Check every 200ms
+            })
+            return result;
+        }
+
+
     }
 }
