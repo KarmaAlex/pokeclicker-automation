@@ -140,7 +140,6 @@ class AutomationComponentLoader
             var chain = Promise.resolve();
             // Sort scripts by load order
             const scripts = Array.from(this.__loadingList).sort((a,b)=> a.order - b.order);
-            console.log(scripts)
             for(const scriptData of scripts){
                 chain = chain.then(()=>this.__loadScript(scriptData.filePath))
             }

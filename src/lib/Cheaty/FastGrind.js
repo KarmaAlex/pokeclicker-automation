@@ -12,6 +12,7 @@ class FastGrind{
     static oldValuesPokeballs = []
     static oldValuesSafari = {}
     static __internal__dropdownPokeball;
+    static featureEnabled;
 
     /**
      * @brief Builds the menu
@@ -20,12 +21,12 @@ class FastGrind{
      */
     static initialize(initStep)
     {
-        // Only consider the BuildMenu init step
         if (initStep == Automation.InitSteps.BuildMenu)
         {
             Automation.Utils.LocalStorage.setDefaultValue(this.Settings.FeatureEnabled, true);
             Automation.Utils.LocalStorage.setDefaultValue(this.Settings.Safari, 1);
             Automation.Utils.LocalStorage.setDefaultValue(this.Settings.Pokeball, 1);
+            this.featureEnabled = Automation.Utils.LocalStorage.getValue(this.Settings.FeatureEnabled);
 
             this.__internal__buildMenu();
         }
@@ -34,8 +35,8 @@ class FastGrind{
             this.__initValues();
         }
         else if (initStep == Automation.InitSteps.Finalize){
-            this.updateSafariValues(this.__internal__dropdownSafari.selectedValue)
-            this.updatePokeballValues(this.__internal__dropdownPokeball.selectedValue)
+            this.updateSafariValues()
+            this.updatePokeballValues()
         }
     }
 
@@ -52,6 +53,11 @@ class FastGrind{
 
         let fgTooltip = "Enables fast grind options";
         let fgButton = Automation.Menu.addAutomationButton("FastGrind", this.Settings.FeatureEnabled, fgTooltip, fgContainer);
+        fgButton.onclick((ev)=>{
+            this.featureEnabled = !this.featureEnabled;
+            this.updatePokeballValues();
+            this.updateSafariValues();
+        })
 
         const fgSettingsPanel = Automation.Menu.addSettingPanel(fgButton.parentElement.parentElement);
 
@@ -89,11 +95,11 @@ class FastGrind{
 
         this.__internal__dropdownPokeball.onValueChange = ()=>{
             Automation.Utils.LocalStorage.setValue(this.Settings.Pokeball, this.__internal__dropdownPokeball.selectedValue);
-            this.updatePokeballValues(this.__internal__dropdownPokeball.selectedValue);
+            this.updatePokeballValues();
         }
         this.__internal__dropdownSafari.onValueChange = ()=>{
             Automation.Utils.LocalStorage.setValue(this.Settings.Safari, this.__internal__dropdownSafari.selectedValue);
-            this.updateSafariValues(this.__internal__dropdownSafari.selectedValue);
+            this.updateSafariValues();
         }
         parent.appendChild(this.__internal__dropdownPokeball);
         parent.appendChild(this.__internal__dropdownSafari);
@@ -104,17 +110,19 @@ class FastGrind{
         for(const key in SafariBattle.Speed){this.oldValuesSafari[key] = SafariBattle.Speed[key]}
     }
 
-    static updatePokeballValues(mult){
+    static updatePokeballValues(){
+        let mult = this.__internal__dropdownPokeball.selectedValue
         let pokeballs = App.game.pokeballs.pokeballs;
         for(let i  = 0; i < pokeballs.length; i++){
-            pokeballs[i].catchTime = this.oldValuesPokeballs[i].catchTime / mult;
+            pokeballs[i].catchTime = this.oldValuesPokeballs[i].catchTime / this.featureEnabled ? mult : 1;
         }
     }
 
-    static updateSafariValues(mult){
+    static updateSafariValues(){
+        let mult = this.__internal__dropdownSafari.selectedValue
         let speed = SafariBattle.Speed
         for(const key in speed){
-            speed[key] = this.oldValuesSafari[key] / mult;
+            speed[key] = this.oldValuesSafari[key] / this.featureEnabled ? mult : 1;
         }
     }
 }
