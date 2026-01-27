@@ -5,6 +5,8 @@ class AutomationUtilsOakItem
 {
     static ForbiddenItems = [];
 
+    static lastSwappedItem;
+
     /**
      * @class The Setup class lists the different setup to use based on the current objectives
      */
@@ -77,5 +79,31 @@ class AutomationUtilsOakItem
         {
             App.game.oakItems.activate(item);
         }
+    }
+
+    static swapItem(newItem, oldItem){
+        if(App.game.oakItems.isActive(oldItem)){
+            App.game.oakItems.deactivate(oldItem);
+            App.game.oakItems.activate(newItem);
+            return;
+        }
+    }
+
+    static forceEquip(newItem){
+        if(App.game.oakItems.isActive(newItem)) return;
+        if(App.game.oakItems.hasAvailableSlot()){
+            App.game.oakItems.activate(newItem);
+            return;
+        }
+        let activeItem;
+        for(let item in OakItemType){
+            if(App.game.oakItems.isActive(item)){
+                App.game.oakItems.deactivate(item)
+                activeItem = item;
+                break;
+            }
+        }
+        App.game.oakItems.activate(newItem);
+        return activeItem;
     }
 }

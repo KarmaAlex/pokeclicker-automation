@@ -1,3 +1,4 @@
 Add fallback action option for quests
-Change oak items based on quests (mining)
+Change oak items based on quests. Mining done, look into others
 Add proper pathfinding to dungeon minigame in fast clear mode, skip treasure with djikstra or MST otherwise
+Fix softlock when using the safari component with reduced timers

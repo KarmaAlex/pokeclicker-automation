@@ -213,6 +213,8 @@ class AutomationUnderground
         const centerMostCellCoord = { x: App.game.underground.mine.width / 2, y: App.game.underground.mine.height / 2 };
         const areAllItemFound = App.game.underground.mine.itemsPartiallyFound == App.game.underground.mine.itemsBuried;
 
+        const batteryItem = App.game.oakItems.itemList[OakItemType.Cell_Battery];
+
         // Try to use the Survey, unless all items were already found
         if (!areAllItemFound && App.game.underground.tools.getTool(UndergroundToolType.Survey).canUseTool())
         {
@@ -221,12 +223,17 @@ class AutomationUnderground
             actionOccured = true;
         }
 
+        let curCharges = App.game.underground.battery.charges;
+        let maxCharges = App.game.underground.battery.maxCharges;
+        let cellBonus = batteryItem.bonusList[batteryItem.level];
+
         // Try to use the battery discharge
-        if (!actionOccured && App.game.oakItems.isActive(OakItemType.Cell_Battery)
-            && (App.game.underground.battery.charges == App.game.underground.battery.maxCharges))
+        if (!actionOccured && (curCharges >= (App.game.oakItems.isActive(OakItemType.Cell_Battery) ? maxCharges : (maxCharges + cellBonus))))
         {
+            let oldItem = Automation.Utils.OakItem.forceEquip(OakItemType.Cell_Battery);
             App.game.underground.battery.discharge();
             actionOccured = true;
+            if(oldItem) AutomationUtils.OakItem.swapItem(oldItem, OakItemType.Cell_Battery);
         }
 
         // Try to use the Bomb, unless all items were already found
@@ -237,9 +244,11 @@ class AutomationUnderground
             && bombTool.canUseTool()
             && this.__internal__isBombSafeToUse())
         {
+            let oldItem = Automation.Utils.OakItem.forceEquip(OakItemType.Explosive_Charge)
             // Use the bomb on the center-most cell
             App.game.underground.tools.useTool(UndergroundToolType.Bomb, centerMostCellCoord.x, centerMostCellCoord.y);
             actionOccured = true;
+            if(oldItem) AutomationUtils.OakItem.swapItem(oldItem, OakItemType.Explosive_Charge);
         }
 
         this.__internal__canUseHammer = App.game.underground.tools.getTool(UndergroundToolType.Hammer).canUseTool();
@@ -284,8 +293,9 @@ class AutomationUnderground
         {
             return false;
         }
-
+        let oldItem = Automation.Utils.OakItem.forceEquip(OakItemType.Treasure_Scanner)
         App.game.underground.tools.useTool(selectedBestMove.tool, selectedBestMove.coord.x, selectedBestMove.coord.y);
+        if(oldItem) Automation.Utils.OakItem.swapItem(oldItem, OakItemType.Treasure_Scanner)
         return true;
     }
 
